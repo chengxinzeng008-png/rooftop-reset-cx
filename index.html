@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Rooftop Reset · 楼顶重置 - 网页复刻版</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="wrapper">
+        <header id="arcade-header">
+            <div class="header-top-row">
+                <h1 class="game-title" id="title-text">ROOFTOP RESET</h1>
+                <div class="action-buttons">
+                    <button id="btn-auth" class="action-btn" title="云端登录/注册">👤 <span id="auth-btn-text">登录 / 注册</span></button>
+                    <button id="btn-music" class="action-btn" title="开关背景音乐 (快捷键 M)">🎵 音乐: 开</button>
+                    <button id="btn-lang" class="action-btn" title="切换语言 / Switch Language (快捷键 L)">EN / 中文</button>
+                    <button id="btn-fullscreen" class="action-btn icon-only-mobile" title="全屏模式 / Fullscreen">⛶</button>
+                </div>
+            </div>
+            <p class="game-tagline" id="tagline-text">“从昏暗地下室一路攀登至城市天台，按下那个最终的重置按钮！”</p>
+        </header>
+
+        <div id="game-stage">
+            <div id="game-container">
+                <canvas id="gameCanvas" width="800" height="600"></canvas>
+            </div>
+
+            <!-- Ergonomic Mobile Virtual Gamepad (Supports Thumb Sliding & Multi-Touch) -->
+            <div id="touch-controls" aria-label="Touch Gamepad">
+                <div class="touch-dpad-wrapper">
+                    <div id="dpad-zone" class="dpad-track">
+                        <button type="button" id="btn-touch-left" class="touch-btn dpad-btn" aria-label="Move Left">
+                            <span class="btn-arrow">◀</span>
+                        </button>
+                        <div class="dpad-divider"></div>
+                        <button type="button" id="btn-touch-right" class="touch-btn dpad-btn" aria-label="Move Right">
+                            <span class="btn-arrow">▶</span>
+                        </button>
+                    </div>
+                    <div class="touch-hint" id="touch-hint-move">左右滑动拇指连贯转向</div>
+                </div>
+
+                <div class="touch-action-wrapper">
+                    <button type="button" id="btn-touch-jump" class="touch-btn jump-btn" aria-label="Jump">
+                        <span class="jump-icon">▲</span>
+                        <span class="jump-label" id="touch-label-jump">跳 跃</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <footer id="arcade-footer">
+            <div class="controls-guide">
+                <span class="key-pill" id="guide-move">A / D 或 方向键 ← → 移动</span>
+                <span class="key-pill" id="guide-jump">W / 空格 / 方向键 ↑ 跳跃</span>
+                <span class="key-pill" id="guide-shortcuts">M 键开关音乐 | L 键切换中英文</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Cloud Auth Modal Overlay (Fixed viewport positioning for mobile & PC) -->
+    <div id="auth-modal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="modal-title">☁️ 云端档案中心</h2>
+                <button id="modal-close-btn" class="close-btn">&times;</button>
+            </div>
+            
+            <div class="modal-tabs">
+                <button id="tab-login" class="tab-btn active">登录</button>
+                <button id="tab-register" class="tab-btn">注册新账号</button>
+                <button id="tab-leaderboard" class="tab-btn">🏆 全球排行榜</button>
+            </div>
+
+            <!-- User Logged In Profile View -->
+            <div id="auth-profile-view" class="auth-view hidden">
+                <div class="user-badge">
+                    <span class="user-avatar">👤</span>
+                    <div class="user-meta">
+                        <div id="profile-email" class="user-name">user@domain.com</div>
+                        <div class="user-status-online">● 云端已连接</div>
+                    </div>
+                </div>
+                <div class="cloud-stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">云端最高关卡</div>
+                        <div id="cloud-best-level" class="stat-val">01</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">最佳通关记录</div>
+                        <div id="cloud-best-time" class="stat-val">--:--</div>
+                    </div>
+                </div>
+                <button id="btn-cloud-sync" class="form-btn sync-btn">🔄 立即向云端同步进度</button>
+                <button id="btn-logout" class="form-btn logout-btn">退出登录</button>
+            </div>
+
+            <!-- Login Form View -->
+            <form id="login-form" class="auth-view">
+                <div class="input-group">
+                    <label for="login-email">邮箱 / Email</label>
+                    <input type="email" id="login-email" required placeholder="player@arcade.com" autocomplete="email">
+                </div>
+                <div class="input-group">
+                    <label for="login-password">密码 / Password</label>
+                    <input type="password" id="login-password" required placeholder="至少 6 位密码" autocomplete="current-password">
+                </div>
+                <div id="auth-error-msg" class="error-msg hidden"></div>
+                <div id="auth-success-msg" class="success-msg hidden"></div>
+                <button type="submit" id="btn-submit-login" class="form-btn submit-btn">登 录</button>
+                <div class="config-hint">注：支持云端自动同步最高关卡与通关用时。</div>
+            </form>
+
+            <!-- Register Form View -->
+            <form id="register-form" class="auth-view hidden">
+                <div class="input-group">
+                    <label for="reg-email">注册邮箱 / Email</label>
+                    <input type="email" id="reg-email" required placeholder="player@arcade.com" autocomplete="email">
+                </div>
+                <div class="input-group">
+                    <label for="reg-password">设置密码 / Password</label>
+                    <input type="password" id="reg-password" required minlength="6" placeholder="至少 6 位安全密码" autocomplete="new-password">
+                </div>
+                <button type="submit" id="btn-submit-register" class="form-btn submit-btn">注 册 新 玩 家</button>
+            </form>
+
+            <!-- Leaderboard View -->
+            <div id="leaderboard-view" class="auth-view hidden">
+                <div class="leaderboard-header">
+                    <span>排名 / 玩家</span>
+                    <span>关卡 / 耗时</span>
+                </div>
+                <div id="leaderboard-list" class="leaderboard-list">
+                    <div class="lb-loading">正在拉取全球排行榜...</div>
+                </div>
+                <button id="btn-refresh-leaderboard" class="form-btn sync-btn">🔄 刷新榜单</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Supabase JS Client Library CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="game.js"></script>
+</body>
+</html>
